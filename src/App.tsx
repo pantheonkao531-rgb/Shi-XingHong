@@ -466,6 +466,31 @@ export default function App() {
   const [childNameInput, setChildNameInput] = useState("");
   const [isNameSet, setIsNameSet] = useState(false);
 
+  // Celebration state for full-screen effects
+  const [celebrationOverlay, setCelebrationOverlay] = useState<{
+    show: boolean;
+    levelTitle: string;
+    teacherName: string;
+    illustration: string;
+    gains: { wisdom: number; compassion: number; practice: number };
+  }>({
+    show: false,
+    levelTitle: "",
+    teacherName: "",
+    illustration: "",
+    gains: { wisdom: 0, compassion: 0, practice: 0 }
+  });
+  const [celebrationParticles, setCelebrationParticles] = useState<{
+    id: number;
+    char: string;
+    left: number;
+    size: number;
+    delay: number;
+    duration: number;
+    swayX: number;
+    rotateTo: number;
+  }[]>([]);
+
   // Game state
   const [gameState, setGameState] = useState<GameState>({
     wisdom: 10,
@@ -656,9 +681,60 @@ export default function App() {
     }
   };
 
-  // Finish current level and advance
+  // Finish current level: first trigger full-screen particles & banner popup
   const handleCompleteLevel = () => {
+    // Generate 48 funny kid-friendly celebration particles (emojis & stars)
+    const emojis = ["🌟", "🎉", "✨", "🎈", "🧸", "🐘", "🐳", "👑", "💖", "🚀", "🍭", "🌸", "🍀", "🌈", "🔥", "💎", "🌞", "🦁"];
+    const particles = Array.from({ length: 48 }).map((_, idx) => {
+      const char = emojis[Math.floor(Math.random() * emojis.length)];
+      const left = Math.random() * 100; // 0% to 100% width
+      const size = Math.floor(Math.random() * 24) + 16; // 16px to 40px
+      const delay = Math.random() * 2.0; // up to 2s delay
+      const duration = Math.random() * 2.0 + 2.5; // 2.5s to 4.5s speed
+      const swayX = (Math.random() - 0.5) * 120; // sway side to side
+      const rotateTo = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 360) + 180);
+      return { id: idx, char, left, size, delay, duration, swayX, rotateTo };
+    });
+
+    setCelebrationParticles(particles);
+    
+    // Set gains based on the teacher key
+    let gains = { wisdom: 15, compassion: 15, practice: 15 };
+    if (gameState.currentLevelId === "manjusri") gains = { wisdom: 25, compassion: 10, practice: 10 };
+    else if (gameState.currentLevelId === "deyun") gains = { wisdom: 10, compassion: 10, practice: 25 };
+    else if (gameState.currentLevelId === "haiyun") gains = { wisdom: 10, compassion: 25, practice: 10 };
+    else if (gameState.currentLevelId === "xiushe") gains = { wisdom: 15, compassion: 20, practice: 10 };
+    else if (gameState.currentLevelId === "maitreya") gains = { wisdom: 20, compassion: 15, practice: 10 };
+    else if (gameState.currentLevelId === "samantabhadra") gains = { wisdom: 20, compassion: 20, practice: 25 };
+
+    setCelebrationOverlay({
+      show: true,
+      levelTitle: currentLevel.title,
+      teacherName: currentLevel.teacherName,
+      illustration: currentLevel.illustration,
+      gains
+    });
+
+    // Award immediate stats inside game state
+    setGameState(prev => ({
+      ...prev,
+      wisdom: prev.wisdom + gains.wisdom,
+      compassion: prev.compassion + gains.compassion,
+      practice: prev.practice + gains.practice,
+    }));
+
+    // Trigger funny sound effects cascade
     playMagicSound("levelup", isSoundOn);
+    setTimeout(() => playMagicSound("success", isSoundOn), 250);
+    setTimeout(() => playMagicSound("magic", isSoundOn), 500);
+  };
+
+  // The actual state transition when user clicks "Claim Blessing and Go to next" on the overlay
+  const handleProceedToNext = () => {
+    // Hide the celebration overlay first
+    setCelebrationOverlay(prev => ({ ...prev, show: false }));
+    setCelebrationParticles([]);
+
     const currentIdx = LEVELS.findIndex(l => l.id === gameState.currentLevelId);
     const nextIdx = currentIdx + 1;
 
@@ -1681,6 +1757,91 @@ export default function App() {
           </p>
         </div>
       </footer>
+
+      {/* Full-screen Celebration & Confetti Particle Overlay */}
+      {celebrationOverlay.show && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm overflow-hidden select-none" id="celebration_fullscreen_overlay">
+          
+          {/* Confetti Particles Raining Upward */}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            {celebrationParticles.map((p) => (
+              <div
+                key={p.id}
+                className="absolute text-center animate-float-up pointer-events-none select-none bottom-0"
+                style={{
+                  left: `${p.left}%`,
+                  fontSize: `${p.size}px`,
+                  animationDelay: `${p.delay}s`,
+                  "--duration": `${p.duration}s`,
+                  "--sway-x": `${p.swayX}px`,
+                  "--rotate-to": `${p.rotateTo}deg`,
+                } as React.CSSProperties}
+              >
+                {p.char}
+              </div>
+            ))}
+          </div>
+
+          {/* Celebration Card */}
+          <div className="bg-gradient-to-br from-yellow-100 via-white to-amber-50 rounded-3xl p-6 md:p-10 border-4 border-yellow-400 text-center shadow-2xl max-w-lg w-full relative animate-pop-celebration animate-rainbow-glow mx-auto animate-rainbow-glow" id="celebration_card">
+            
+            {/* Top Badge */}
+            <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-yellow-400 border-4 border-white text-slate-850 px-6 py-2 rounded-full font-black text-xs md:text-sm shadow-md uppercase tracking-wider flex items-center gap-1.5 animate-bounce">
+              👑 LEVEL UNLOCKED 👑
+            </div>
+
+            {/* Glowing Illustration */}
+            <div className="text-6xl md:text-7xl my-4 filter drop-shadow animate-pulse">
+              {celebrationOverlay.illustration || "🌟"}
+            </div>
+
+            {/* Congratulations Headline */}
+            <h3 className="font-serif font-black text-xl md:text-3xl text-amber-900 leading-tight">
+              太棒了！「{childName}」小騎士
+            </h3>
+            
+            <p className="text-xs md:text-sm font-black text-orange-600 tracking-wide mt-2">
+              🎉 成功解鎖：{celebrationOverlay.levelTitle} 🎉
+            </p>
+
+            <div className="my-6 p-4 bg-amber-50/80 rounded-2xl border border-amber-200/50 space-y-2">
+              <p className="text-xs text-slate-600 font-bold leading-relaxed">
+                你成功完成了與 <strong>{celebrationOverlay.teacherName}</strong> 的悄悄話對答，獲得了大師最珍貴的神奇魔法能量加持！
+              </p>
+              
+              <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
+                <div className="bg-yellow-100/70 p-2.5 rounded-xl border border-yellow-200">
+                  <p className="text-[10px] text-yellow-800 font-black">💡 智慧魔法星</p>
+                  <p className="font-mono font-black text-amber-700 text-sm mt-0.5">+{celebrationOverlay.gains.wisdom}</p>
+                </div>
+                <div className="bg-pink-100/70 p-2.5 rounded-xl border border-pink-200">
+                  <p className="text-[10px] text-pink-800 font-black">❤️ 愛心溫度計</p>
+                  <p className="font-mono font-black text-rose-700 text-sm mt-0.5">+{celebrationOverlay.gains.compassion}</p>
+                </div>
+                <div className="bg-emerald-100/70 p-2.5 rounded-xl border border-emerald-200">
+                  <p className="text-[10px] text-emerald-800 font-black">👟 行動小飛鞋</p>
+                  <p className="font-mono font-black text-emerald-700 text-sm mt-0.5">+{celebrationOverlay.gains.practice}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Action CTA Button */}
+            <button
+              onClick={handleProceedToNext}
+              className="w-full py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white font-black text-sm md:text-base rounded-full tracking-wider transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+              id="celebration_claim_btn"
+            >
+              <span>收下大師加持，繼續神奇冒險！🎒</span>
+              <ArrowRight className="w-5 h-5 animate-pulse" />
+            </button>
+
+            <p className="text-[10px] text-slate-400 font-bold mt-3">
+              * 魔法能量將永久記錄在你的心靈小勇士證書中！
+            </p>
+
+          </div>
+        </div>
+      )}
 
     </div>
   );
