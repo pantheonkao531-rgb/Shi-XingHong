@@ -1,0 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Noto Serif TC", "Playfair Display", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-zen-slate-50: #f4f6f6;
+  --color-zen-slate-100: #e5ebeb;
+  --color-zen-slate-200: #cad6d6;
+  --color-zen-slate-700: #2d3b3c;
+  --color-zen-slate-800: #1f2a2b;
+  --color-zen-slate-900: #141b1c;
+  --color-gold-500: #c5a46e;
+  --color-gold-600: #b08d53;
+  --color-gold-700: #8c6e3d;
+}
+
+@layer utilities {
+  /* Chinese Brush style borders and scrollbar styles */
+  .brush-border {
+    border-image: linear-gradient(to right, #c5a46e, #2d3b3c, #c5a46e) 1;
+  }
+}
+
+/* Custom scrollbar to match Zen Slate theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f4f6f6;
+}
+::-webkit-scrollbar-thumb {
+  background: #cad6d6;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b08d53;
+}

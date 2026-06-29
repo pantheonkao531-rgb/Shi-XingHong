@@ -1,0 +1,6 @@
+{
+  "name": "善財童子五十三參：求道之旅 數位遊戲企劃規格書與互動原型",
+  "description": "已全面改版為適合10歲兒童的『善財童子的奇幻冒險：心靈魔法學院』趣味 RPG 遊戲！包含親切的大師哥哥姐姐、深呼吸與分享魔法、動態晶片合成音效，以及 AI 善知識互動陪伴與大勇士認證證書！",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
